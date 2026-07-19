@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Stempelkarte">
+<title>Stempelkarte — Zeiterfassung</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap');
+
+  :root{
+    --ink:#1b2430;
+    --paper:#f7f5f0;
+    --paper-line:#e3ded2;
+    --amber:#c98a2c;
+    --amber-soft:#f0d9ab;
+    --green:#4c7a5e;
+    --green-soft:#dbe8df;
+    --red:#b94a3d;
+    --red-soft:#f3dad6;
+    --card:#ffffff;
+    --muted:#8a8577;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Inter',sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    background-image:
+      repeating-linear-gradient(transparent, transparent 39px, var(--paper-line) 40px);
+    min-height:100vh;
+  }
+  .wrap{max-width:820px;margin:0 auto;padding:32px 20px 80px;}
+
+  header{
+    display:flex;
+    align-items:flex-end;
+    justify-content:space-between;
+    border-bottom:3px solid var(--ink);
+    padding-bottom:14px;
+    margin-bottom:24px;
+    flex-wrap:wrap;
+    gap:12px;
+  }
+  header h1{
+    font-family:'JetBrains Mono',monospace;
+    font-size:22px;
+    letter-spacing:0.5px;
+    margin:0;
+    font-weight:700;
+  }
+  header h1 span{color:var(--amber);}
+  .week-nav{display:flex;align-items:center;gap:10px;font-family:'JetBrains Mono',monospace;font-size:14px;}
+  .week-nav button{
+    background:var(--ink);color:var(--paper);border:none;border-radius:4px;
+    width:30px;height:30px;cursor:pointer;font-size:14px;
+  }
+  .week-nav button:hover{background:var(--amber);}
+  .week-label{font-weight:700;min-width:150px;text-align:center;}
+
+  .tracker{
+    background:var(--ink);
+    color:var(--paper);
+    border-radius:12px;
+    padding:18px 20px;
+    margin-bottom:22px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:16px;
+  }
+  .tracker .status-col{display:flex;flex-direction:column;gap:2px;}
+  .tracker .status-label{font-size:11px;text-transform:uppercase;letter-spacing:0.8px;color:#b9c0cc;font-weight:600;}
+  .tracker .status-label.paused{color:var(--amber-soft);}
+  .tracker .timer{
+    font-family:'JetBrains Mono',monospace;
+    font-size:32px;
+    font-weight:700;
+    letter-spacing:1px;
+  }
+  .tracker .timer.paused{color:var(--amber-soft);}
+  .tracker .sub{font-size:12px;color:#9aa2b0;font-family:'JetBrains Mono',monospace;}
+  .tracker .btn-row{display:flex;gap:10px;flex-wrap:wrap;}
+  .tracker button{
+    border:none;border-radius:8px;padding:12px 18px;font-size:14px;font-weight:600;
+    cursor:pointer;font-family:'Inter',sans-serif;
+  }
+  .tracker button.start{background:var(--green);color:#fff;}
+  .tracker button.pause{background:var(--amber);color:#1b2430;}
+  .tracker button.resume{background:var(--green);color:#fff;}
+  .tracker button.stop{background:var(--red);color:#fff;}
+  .tracker-note{
+    width:100%;
+    font-size:12px;
+    color:var(--amber-soft);
+    background:rgba(201,138,44,0.15);
+    border:1px solid rgba(201,138,44,0.4);
+    border-radius:8px;
+    padding:8px 12px;
+  }
+  .tracker-note a{color:var(--amber-soft);text-decoration:underline;cursor:pointer;background:none;border:none;font:inherit;padding:0;}
+
+  .summary{
+    display:grid;
+    grid-template-columns:1fr 1fr 1fr;
+    gap:14px;
+    margin-bottom:28px;
+  }
+  .stat{
+    background:var(--card);
+    border:1px solid var(--paper-line);
+    border-radius:10px;
+    padding:14px 16px;
+  }
+  .stat .label{font-size:11px;text-transform:uppercase;letter-spacing:0.8px;color:var(--muted);font-weight:600;}
+  .stat .value{font-family:'JetBrains Mono',monospace;font-size:24px;font-weight:700;margin-top:4px;}
+  .stat.warn .value{color:var(--red);}
+  .stat.ok .value{color:var(--green);}
+
+  .progress-outer{
+    height:10px;background:var(--paper-line);border-radius:6px;overflow:hidden;margin-top:10px;
+  }
+  .progress-inner{height:100%;background:var(--amber);transition:width .3s ease;}
+  .progress-inner.over{background:var(--red);}
+
+  table{
+    width:100%;
+    border-collapse:collapse;
+    background:var(--card);
+    border-radius:10px;
+    overflow:hidden;
+    border:1px solid var(--paper-line);
+  }
+  thead th{
+    text-align:left;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.6px;
+    color:var(--muted);
+    font-weight:600;
+    padding:10px 10px;
+    border-bottom:2px solid var(--ink);
+  }
+  tbody tr{border-bottom:1px solid var(--paper-line);}
+  tbody tr:last-child{border-bottom:none;}
+  tbody tr.today{background:var(--amber-soft);}
+  tbody td{padding:8px 10px;vertical-align:middle;}
+  .day-name{font-weight:600;font-size:14px;}
+  .day-date{font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace;}
+  input[type=time], input[type=number]{
+    font-family:'JetBrains Mono',monospace;
+    border:1px solid var(--paper-line);
+    border-radius:6px;
+    padding:6px 8px;
+    font-size:13px;
+    width:100%;
+    background:var(--paper);
+  }
+  input[type=number]{width:70px;}
+  td.total{
+    font-family:'JetBrains Mono',monospace;
+    font-weight:700;
+    font-size:15px;
+    text-align:right;
+    white-space:nowrap;
+  }
+  td.total.over{color:var(--red);}
+  .day-note{font-size:11px;color:var(--red);margin-top:2px;}
+
+  .col-narrow{width:90px;}
+  .col-pause{width:70px;}
+  .col-total{width:90px;}
+
+  .actions{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-top:22px;
+    flex-wrap:wrap;
+    gap:12px;
+  }
+  .transferred-badge{
+    display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);
+  }
+  .transferred-badge input{width:16px;height:16px;}
+
+  button.primary{
+    background:var(--ink);color:var(--paper);border:none;border-radius:8px;
+    padding:10px 18px;font-size:14px;font-weight:600;cursor:pointer;
+    font-family:'Inter',sans-serif;
+  }
+  button.primary:hover{background:var(--amber);}
+  button.ghost{
+    background:transparent;color:var(--ink);border:1px solid var(--paper-line);
+    border-radius:8px;padding:10px 16px;font-size:13px;cursor:pointer;
+  }
+  button.ghost:hover{border-color:var(--ink);}
+
+  .export-box{
+    margin-top:18px;
+    background:var(--card);
+    border:1px solid var(--paper-line);
+    border-radius:10px;
+    padding:14px;
+    display:none;
+  }
+  .export-box.show{display:block;}
+  .export-box textarea{
+    width:100%;height:120px;font-family:'JetBrains Mono',monospace;font-size:12px;
+    border:1px solid var(--paper-line);border-radius:6px;padding:10px;resize:vertical;
+  }
+  .export-box .row{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+  .export-box h3{margin:0;font-size:13px;text-transform:uppercase;letter-spacing:0.6px;color:var(--muted);}
+
+  footer{margin-top:26px;font-size:12px;color:var(--muted);text-align:center;}
+
+  .loading{text-align:center;padding:40px;color:var(--muted);font-family:'JetBrains Mono',monospace;}
+
+  @media (max-width:640px){
+    .summary{grid-template-columns:1fr;}
+    thead{display:none;}
+    table, tbody, tr, td{display:block;width:100%;}
+    tbody tr{padding:10px 6px;}
+    tbody td{padding:4px 6px;}
+    td.total{text-align:left;}
+    .col-narrow, .col-pause, .col-total{width:auto;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Stempel<span>karte</span></h1>
+    <div class="week-nav">
+      <button id="prevWeek">‹</button>
+      <span class="week-label" id="weekLabel">—</span>
+      <button id="nextWeek">›</button>
+    </div>
+  </header>
+
+  <div id="app" class="loading">Lade Daten …</div>
+
+</div>
+
+<script>
+const STORAGE_PREFIX = "zeiterfassung:";
+const TARGET_WEEKLY_HOURS = 40;
+const MAX_DAILY_HOURS = 10;
+const DAY_NAMES = ["Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag","Sonntag"];
+
+function pad(n){ return String(n).padStart(2,"0"); }
+
+function getMonday(d){
+  const date = new Date(d);
+  const day = date.getDay();
+  const diff = (day === 0 ? -6 : 1) - day;
+  date.setDate(date.getDate() + diff);
+  date.setHours(0,0,0,0);
+  return date;
+}
+
+function isoWeekKey(monday){
+  // ISO week number based on the Monday of the week
+  const d = new Date(monday);
+  d.setHours(0,0,0,0);
+  d.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7));
+  const week1 = new Date(d.getFullYear(),0,4);
+  const weekNo = 1 + Math.round(((d - week1) / 86400000 - 3 + ((week1.getDay()+6)%7)) / 7);
+  return `${d.getFullYear()}-W${pad(weekNo)}`;
+}
+
+function fmtDate(d){
+  return `${pad(d.getDate())}.${pad(d.getMonth()+1)}.`;
+}
+
+function emptyWeekData(monday){
+  const days = {};
+  for(let i=0;i<7;i++){
+    const d = new Date(monday);
+    d.setDate(d.getDate()+i);
+    const key = d.toISOString().slice(0,10);
+    days[key] = { start:"", end:"", pause:0 };
+  }
+  return { days, transferred:false };
+}
+
+function hoursBetween(start,end,pauseMin){
+  if(!start || !end) return 0;
+  const [sh,sm] = start.split(":").map(Number);
+  const [eh,em] = end.split(":").map(Number);
+  let mins = (eh*60+em) - (sh*60+sm);
+  if(mins < 0) mins = 0;
+  mins -= (Number(pauseMin)||0);
+  if(mins < 0) mins = 0;
+  return mins/60;
+}
+
+function fmtHours(h){
+  return h.toFixed(2).replace(".",",") + " h";
+}
+
+let currentMonday = getMonday(new Date());
+let weekData = null;
+
+function readWeekDataFor(monday){
+  const key = STORAGE_PREFIX + isoWeekKey(monday);
+  try{
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : emptyWeekData(monday);
+  }catch(e){
+    return emptyWeekData(monday);
+  }
+}
+
+function writeWeekDataFor(monday, data){
+  const key = STORAGE_PREFIX + isoWeekKey(monday);
+  try{
+    localStorage.setItem(key, JSON.stringify(data));
+  }catch(e){
+    console.error("Speichern fehlgeschlagen", e);
+  }
+}
+
+async function loadWeek(monday){
+  weekData = readWeekDataFor(monday);
+  render();
+}
+
+async function saveWeek(){
+  writeWeekDataFor(currentMonday, weekData);
+}
+
+/* ---------- Live-Tracking ---------- */
+const TRACKING_KEY = "zeiterfassung:live";
+
+function loadTracking(){
+  try{
+    const raw = localStorage.getItem(TRACKING_KEY);
+    return raw ? JSON.parse(raw) : { status:"idle" };
+  }catch(e){
+    return { status:"idle" };
+  }
+}
+
+function saveTracking(state){
+  localStorage.setItem(TRACKING_KEY, JSON.stringify(state));
+}
+
+let tracking = loadTracking();
+let tickInterval = null;
+
+function fmtClock(dateObj){
+  return `${pad(dateObj.getHours())}:${pad(dateObj.getMinutes())}`;
+}
+
+function fmtDuration(ms){
+  if(ms < 0) ms = 0;
+  const totalSec = Math.floor(ms/1000);
+  const h = Math.floor(totalSec/3600);
+  const m = Math.floor((totalSec%3600)/60);
+  const s = totalSec%60;
+  return `${pad(h)}:${pad(m)}:${pad(s)}`;
+}
+
+function currentWorkMs(){
+  if(tracking.status === "running"){
+    return (tracking.accumulatedWorkMs||0) + (Date.now() - tracking.segmentStartedAt);
+  }
+  return tracking.accumulatedWorkMs || 0;
+}
+
+function currentPauseMs(){
+  if(tracking.status === "paused"){
+    return (tracking.accumulatedPauseMs||0) + (Date.now() - tracking.pauseStartedAt);
+  }
+  return tracking.accumulatedPauseMs || 0;
+}
+
+function startTracking(){
+  const now = new Date();
+  tracking = {
+    status:"running",
+    dateKey: now.toISOString().slice(0,10),
+    dayStartClock: fmtClock(now),
+    segmentStartedAt: Date.now(),
+    accumulatedWorkMs: 0,
+    accumulatedPauseMs: 0
+  };
+  saveTracking(tracking);
+  renderTrackerOnly();
+  startTicking();
+}
+
+function pauseTracking(){
+  tracking.accumulatedWorkMs = currentWorkMs();
+  tracking.status = "paused";
+  tracking.pauseStartedAt = Date.now();
+  saveTracking(tracking);
+  renderTrackerOnly();
+}
+
+function resumeTracking(){
+  tracking.accumulatedPauseMs = currentPauseMs();
+  tracking.status = "running";
+  tracking.segmentStartedAt = Date.now();
+  saveTracking(tracking);
+  renderTrackerOnly();
+}
+
+async function stopTracking(){
+  const now = new Date();
+  const workMs = currentWorkMs();
+  const pauseMs = currentPauseMs();
+  const dateKey = tracking.dateKey;
+  const dayMonday = getMonday(new Date(dateKey+"T00:00:00"));
+
+  const targetWeek = readWeekDataFor(dayMonday);
+  targetWeek.days[dateKey] = targetWeek.days[dateKey] || { start:"", end:"", pause:0 };
+  targetWeek.days[dateKey].start = tracking.dayStartClock;
+  targetWeek.days[dateKey].end = fmtClock(now);
+  targetWeek.days[dateKey].pause = Math.round(pauseMs/60000);
+  writeWeekDataFor(dayMonday, targetWeek);
+
+  if(isoWeekKey(dayMonday) === isoWeekKey(currentMonday)){
+    weekData = targetWeek;
+  }
+
+  tracking = { status:"idle" };
+  saveTracking(tracking);
+  stopTicking();
+  render();
+}
+
+function startTicking(){
+  stopTicking();
+  tickInterval = setInterval(renderTrackerOnly, 1000);
+}
+
+function stopTicking(){
+  if(tickInterval){ clearInterval(tickInterval); tickInterval = null; }
+}
+
+function trackerHtml(){
+  const showingToday = tracking.status !== "idle";
+  if(!showingToday){
+    return `
+      <div class="tracker">
+        <div class="status-col">
+          <div class="status-label">Zeittracking</div>
+          <div class="timer">00:00:00</div>
+        </div>
+        <div class="btn-row">
+          <button class="start" id="btnStart">▶ Start</button>
+        </div>
+      </div>`;
+  }
+
+  const isRunning = tracking.status === "running";
+  const workMs = currentWorkMs();
+  const pauseMs = currentPauseMs();
+  const dateNote = tracking.dateKey !== new Date().toISOString().slice(0,10)
+    ? `<div class="tracker-note">Läuft noch seit ${tracking.dateKey}. Bitte Feierabend eintragen, bevor du weiterarbeitest.</div>`
+    : "";
+
+  return `
+    <div class="tracker">
+      <div class="status-col">
+        <div class="status-label ${isRunning?'':'paused'}">${isRunning ? "läuft seit " + tracking.dayStartClock : "Pause"}</div>
+        <div class="timer ${isRunning?'':'paused'}">${fmtDuration(workMs)}</div>
+        <div class="sub">Pause heute: ${fmtDuration(pauseMs)}</div>
+      </div>
+      <div class="btn-row">
+        ${isRunning
+          ? `<button class="pause" id="btnPause">⏸ Pause</button>`
+          : `<button class="resume" id="btnResume">▶ Weiter</button>`}
+        <button class="stop" id="btnStop">■ Feierabend</button>
+      </div>
+      ${dateNote}
+    </div>`;
+}
+
+function renderTrackerOnly(){
+  const el = document.getElementById("trackerSlot");
+  if(!el) return;
+  el.innerHTML = trackerHtml();
+  attachTrackerHandlers();
+}
+
+function attachTrackerHandlers(){
+  const bStart = document.getElementById("btnStart");
+  const bPause = document.getElementById("btnPause");
+  const bResume = document.getElementById("btnResume");
+  const bStop = document.getElementById("btnStop");
+  if(bStart) bStart.addEventListener("click", startTracking);
+  if(bPause) bPause.addEventListener("click", pauseTracking);
+  if(bResume) bResume.addEventListener("click", resumeTracking);
+  if(bStop) bStop.addEventListener("click", stopTracking);
+}
+
+function computeWeekTotal(){
+  let total = 0;
+  Object.values(weekData.days).forEach(d=>{
+    total += hoursBetween(d.start,d.end,d.pause);
+  });
+  return total;
+}
+
+function render(){
+  const app = document.getElementById("app");
+  const monday = currentMonday;
+  const sunday = new Date(monday); sunday.setDate(sunday.getDate()+6);
+  document.getElementById("weekLabel").textContent =
+    `${fmtDate(monday)} – ${fmtDate(sunday)} (${isoWeekKey(monday)})`;
+
+  const total = computeWeekTotal();
+  const remaining = TARGET_WEEKLY_HOURS - total;
+  const overTarget = total > TARGET_WEEKLY_HOURS;
+  const pct = Math.min(100, (total / TARGET_WEEKLY_HOURS) * 100);
+
+  let rows = "";
+  const todayKey = new Date().toISOString().slice(0,10);
+  const dayKeys = Object.keys(weekData.days).sort();
+
+  dayKeys.forEach((key, idx)=>{
+    const d = weekData.days[key];
+    const dateObj = new Date(key+"T00:00:00");
+    const dayHours = hoursBetween(d.start,d.end,d.pause);
+    const over = dayHours > MAX_DAILY_HOURS;
+    rows += `
+      <tr class="${key===todayKey ? 'today':''}">
+        <td>
+          <div class="day-name">${DAY_NAMES[idx]}</div>
+          <div class="day-date">${fmtDate(dateObj)}</div>
+        </td>
+        <td class="col-narrow"><input type="time" value="${d.start}" data-day="${key}" data-field="start"></td>
+        <td class="col-narrow"><input type="time" value="${d.end}" data-day="${key}" data-field="end"></td>
+        <td class="col-pause"><input type="number" min="0" step="5" value="${d.pause}" data-day="${key}" data-field="pause" title="Pause in Minuten"></td>
+        <td class="total ${over ? 'over':''}">
+          ${fmtHours(dayHours)}
+          ${over ? '<div class="day-note">über 10 Std!</div>' : ''}
+        </td>
+      </tr>`;
+  });
+
+  app.innerHTML = `
+    <div id="trackerSlot">${trackerHtml()}</div>
+
+    <div class="summary">
+      <div class="stat ${total > TARGET_WEEKLY_HOURS ? 'warn' : ''}">
+        <div class="label">Wochensumme</div>
+        <div class="value">${fmtHours(total)}</div>
+        <div class="progress-outer"><div class="progress-inner ${overTarget?'over':''}" style="width:${pct}%"></div></div>
+      </div>
+      <div class="stat ${remaining < 0 ? 'warn':'ok'}">
+        <div class="label">${remaining >= 0 ? 'Verbleibend bis 40 Std' : 'Überstunden'}</div>
+        <div class="value">${fmtHours(Math.abs(remaining))}</div>
+      </div>
+      <div class="stat">
+        <div class="label">Tageslimit</div>
+        <div class="value" style="font-size:16px;">max. ${MAX_DAILY_HOURS} Std / Tag</div>
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Tag</th>
+          <th class="col-narrow">Beginn</th>
+          <th class="col-narrow">Ende</th>
+          <th class="col-pause">Pause (Min)</th>
+          <th class="col-total" style="text-align:right;">Summe</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+
+    <div class="actions">
+      <label class="transferred-badge">
+        <input type="checkbox" id="transferredCheck" ${weekData.transferred ? "checked":""}>
+        Diese Woche ins Zeitprogramm übertragen
+      </label>
+      <div style="display:flex;gap:10px;">
+        <button class="ghost" id="toggleExport">Für Zeitprogramm exportieren</button>
+        <button class="primary" id="resetWeek">Woche leeren</button>
+      </div>
+    </div>
+
+    <div class="export-box" id="exportBox">
+      <div class="row">
+        <h3>Exportierbarer Text</h3>
+        <button class="ghost" id="copyExport">In Zwischenablage kopieren</button>
+      </div>
+      <textarea id="exportText" readonly></textarea>
+    </div>
+
+    <footer>Daten werden automatisch pro Woche in diesem Browser gespeichert · nur auf diesem Gerät sichtbar</footer>
+  `;
+
+  attachHandlers();
+  attachTrackerHandlers();
+}
+
+function attachHandlers(){
+  document.querySelectorAll("input[data-day]").forEach(input=>{
+    input.addEventListener("change", async (e)=>{
+      const { day, field } = e.target.dataset;
+      weekData.days[day][field] = field === "pause" ? Number(e.target.value)||0 : e.target.value;
+      await saveWeek();
+      render();
+    });
+  });
+
+  document.getElementById("transferredCheck").addEventListener("change", async (e)=>{
+    weekData.transferred = e.target.checked;
+    await saveWeek();
+  });
+
+  document.getElementById("resetWeek").addEventListener("click", async ()=>{
+    if(confirm("Alle Einträge dieser Woche wirklich löschen?")){
+      weekData = emptyWeekData(currentMonday);
+      await saveWeek();
+      render();
+    }
+  });
+
+  document.getElementById("toggleExport").addEventListener("click", ()=>{
+    const box = document.getElementById("exportBox");
+    box.classList.toggle("show");
+    if(box.classList.contains("show")){
+      document.getElementById("exportText").value = buildExportText();
+    }
+  });
+
+  document.getElementById("copyExport").addEventListener("click", async ()=>{
+    const text = document.getElementById("exportText").value;
+    try{
+      await navigator.clipboard.writeText(text);
+      const btn = document.getElementById("copyExport");
+      const old = btn.textContent;
+      btn.textContent = "Kopiert ✓";
+      setTimeout(()=>btn.textContent = old, 1500);
+    }catch(e){
+      alert("Kopieren nicht möglich — bitte manuell markieren.");
+    }
+  });
+}
+
+function buildExportText(){
+  const dayKeys = Object.keys(weekData.days).sort();
+  let lines = [`Woche ${isoWeekKey(currentMonday)}`];
+  dayKeys.forEach((key, idx)=>{
+    const d = weekData.days[key];
+    const h = hoursBetween(d.start,d.end,d.pause);
+    if(d.start || d.end){
+      lines.push(`${DAY_NAMES[idx]}\t${key}\t${d.start||"-"}\t${d.end||"-"}\tPause ${d.pause||0} Min\t${fmtHours(h)}`);
+    }
+  });
+  lines.push(`Summe\t${fmtHours(computeWeekTotal())}`);
+  return lines.join("\n");
+}
+
+document.getElementById("prevWeek").addEventListener("click", ()=>{
+  currentMonday.setDate(currentMonday.getDate()-7);
+  loadWeek(new Date(currentMonday));
+});
+document.getElementById("nextWeek").addEventListener("click", ()=>{
+  currentMonday.setDate(currentMonday.getDate()+7);
+  loadWeek(new Date(currentMonday));
+});
+
+loadWeek(currentMonday);
+if(tracking.status === "running"){
+  startTicking();
+}
+</script>
+</body>
+</html>
